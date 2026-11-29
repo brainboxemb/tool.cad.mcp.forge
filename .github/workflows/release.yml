@@ -39,7 +39,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: brainboxemb/lib.py.solidcraft.forge
-          ref: v0.25.0
+          ref: v0.29.0
           path: forge-release
           persist-credentials: false
 
