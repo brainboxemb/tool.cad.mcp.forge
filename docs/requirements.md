@@ -11,10 +11,8 @@
 - Before remote deployment, authenticate clients, isolate generated Python execution and restrict each client's workspace. Transport tests do not prove workspace isolation.
 - Qualify through real MCP client tests and real runtime integration tests.
 
-- Knowledge queries use only a locally configured Forge checkout and installed release-matched scpf; no per-query network or Git subprocess validation is performed. Exact tag/clean-checkout validation belongs to the explicit doctor gate.
-- Expose task-oriented SKILL.md entrypoints via skill discovery and skill_reference. Provide explicit references to release-matched API signatures, docstrings, guides, cheatsheet and example source, with explicit errors for unsupported paths or mismatched releases.
-- Modeling knowledge must load progressively: common source/API contract first, exact API references for unresolved details, and optional domain skills/guides only when the requested design needs them. Complete examples teach the source contract rather than the independent authoring acceptance design.
-- Forge owns geometry authoring; SolidCraft control knowledge focuses on execution, inspection, parameter testing, view/render and verification. The full native command set is not normal authoring context.
+- Forge modeling knowledge comes from the installed release-matched `scpf.agent` contract. The core skill, focused topics and exact reviewed API lookup must not require a Forge checkout, network access or Git subprocesses.
+- `skill_list` and `skill_reference` remain the MCP knowledge transport. `forge-modeling` is Forge-owned; MCP must not keep a parallel Forge skill, signature catalog, cheatsheet/HTML rewrite or unrestricted reflection surface. Exact checkout-backed examples are optional and exact tag/clean-checkout validation belongs to doctor.
 - Local stdio installation must remain possible without a new MCP Docker image.
 - A conversion skill must teach analysis of existing .sc designs and optional JSON exports, preserving original files and distinguishing observed model data from inferred modeling intent. Actual runtime conversion acceptance belongs to #5.
 
@@ -43,7 +41,7 @@
 - End-to-end conversion acceptance must start from a native design produced independently of Forge, then prove an independently authored Forge model matches required parameters, body geometry and a common visual view.
 
 - Local startup accepts explicit --workspace, --forge-source and --solidcraft-cli arguments; existing environment variables remain fallback configuration.
-- forge-cad-mcp doctor validates workspace, exact Forge/SCPF 0.25.0 release and SolidCraft 0.50.0 version without executing a model and exits non-zero when the stack is not ready.
+- forge-cad-mcp doctor validates workspace, exact Forge/SCPF 0.29.0 release and SolidCraft 0.50.0 version without executing a model and exits non-zero when the stack is not ready.
 - The MCP environment tool is a fast path-free configuration/status probe and must not run Git or SolidCraft subprocesses. Exact Forge checkout and SolidCraft version validation belongs to the explicit doctor gate.
 - The first qualified dependency baseline pins FastMCP 2.14.7 rather than floating across untested 2.x releases.
 - One installed server command and argument list must work for any stdio-capable MCP client; no client-specific extension is required.
