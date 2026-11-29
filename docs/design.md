@@ -8,13 +8,38 @@ Discover actual installed API and CLI contracts before implementing CAD adapters
 
 ## Forge knowledge
 
-The supported Forge release is v0.25.0. Install scpf from that tagged checkout's cadlib directory and configure FORGE_SOURCE_ROOT to the checkout. Knowledge calls validate the configured source directory and installed scpf version without spawning Git. The explicit `doctor` gate separately requires the checkout HEAD to resolve from local v0.25.0 and rejects tracked checkout modifications. This keeps interactive reference reads cheap while retaining exact operator qualification. Nothing fetches from the network at request time.
+The supported Forge release is **v0.29.0**. Forge now owns and ships its
+release-matched modeling knowledge inside the installed `scpf` distribution
+through `scpf.agent`: the `forge-modeling` skill, focused authoring topics,
+reviewed public API metadata and exact API lookup.
 
-Skills are the primary knowledge interface, following the SolidCraft skill-reference pattern. Expose only skill_list and skill_reference for knowledge; no separate search tool family. Each packaged SKILL.md teaches a task workflow, followed by explicit references. The initial MCP-owned workflow skills are forge-modeling and solidcraft-to-forge; Forge remains owner of API semantics, guides, cheatsheet and examples. A later Forge-side skill move can be coordinated when reusable ownership is established. References are resolved from an explicit allowlist or constrained symbol/example/guide paths in the validated checkout. Public signatures/docstrings come from installed scpf. The reference index is discoverable, and no arbitrary filesystem access or generated Python execution is provided. The conversion skill describes the intended workflow; actual native model analysis and comparison are gated by #5.
+MCP remains a thin transport adapter. `skill_list` and `skill_reference`
+stay stable MCP tools, but Forge modeling content is read from the installed
+release rather than copied into `forge_mcp`. Exact API signatures come from
+the installed Forge implementation through its reviewed registry, including
+public conceptual owners such as `Occurrence` and `Assembly`. MCP does not
+maintain a parallel Forge signature catalog or reinterpret unrestricted
+reflection.
 
-Progressive knowledge loading starts with forge-modeling: the source contract and common Forge authoring vocabulary. Exact symbol/method references resolve uncertain syntax; topic guides or optional forge-sheet-metal and forge-plastics skills are selected only for applicable design requirements, not material labels. Skill discovery returns short descriptions, not all skill bodies. The optional skills reuse Forge-owned guides and public API references instead of copying domain documentation. SolidCraft control covers execution, verification, parameter testing and presentation; agents do not need compiler lowering details or a full native command catalog for modeling. The general native execution interface is unchanged; these are workflow guidance boundaries, not a server-enforced command allowlist. CI compiles skill examples and representative common idioms and checks reference resolution. Independent agent acceptance uses a design not worked out in the skill and records actual reference calls. The existing CI job also exports a forge-reference-review artifact from the actual skill_reference resolver: all advertised API symbols and their discoverable public members, the skill entrypoints, reference index and a review summary of missing signatures/docstrings. This is generated review evidence, not a second API source or a semantic quality certification. The same opt-in pytest can generate the review locally.
+Knowledge loading is progressive:
 
-Docker packaging, if useful for an operator hosting MCP or reproducing runtime dependencies, is a later optional deployment decision. Local stdio usage needs no Docker packaging of the MCP itself.
+1. read the Forge-owned `forge-modeling` entrypoint;
+2. read one focused topic only when the task needs it;
+3. request an exact API symbol/member when syntax or limits are unresolved;
+4. read one qualified repository example only when additional concrete evidence
+   is useful.
+
+The core skill/topics/API lookup require only the installed `scpf` package.
+`FORGE_SOURCE_ROOT` is optional during normal authoring and is used only for
+checkout-backed examples and the explicit doctor gate. Doctor validates that
+the optional checkout resolves from exact tag `v0.29.0`, is clean, and
+matches the installed package version. Nothing fetches Forge knowledge from the
+network at request time.
+
+`solidcraft-control` and `solidcraft-to-forge` remain MCP-owned workflow
+skills. SolidCraft operational command documentation is deliberately separate
+from Forge modeling knowledge; the existing 0.49 command-reference mismatch
+against the qualified 0.50 runtime remains tracked independently by #95.
 
 ## Local model workspace
 
@@ -24,7 +49,7 @@ Native .sc and JSON inputs remain immutable through the MCP editor; metadata/doc
 
 ## Forge compilation
 
-forge_compile is the only initial model-execution boundary. Per call it validates the configured source root and installed scpf v0.25.0 without Git subprocesses, resolves one existing workspace .py source, and invokes the supported `python -m scpf <source> --out <build/...json>` interface without a shell. Exact tag/clean-checkout qualification remains the explicit doctor responsibility. The process runs with the workspace as cwd, has a fixed timeout and bounded captured diagnostics. Before each attempt it removes the previous target so a failed build cannot leave stale command evidence.
+forge_compile is the only initial model-execution boundary. Per call it validates the configured source root and installed scpf v0.29.0 without Git subprocesses, resolves one existing workspace .py source, and invokes the supported `python -m scpf <source> --out <build/...json>` interface without a shell. Exact tag/clean-checkout qualification remains the explicit doctor responsibility. The process runs with the workspace as cwd, has a fixed timeout and bounded captured diagnostics. Before each attempt it removes the previous target so a failed build cannot leave stale command evidence.
 
 Successful output must be a non-empty JSON object with a commands array; the tool returns command count, size and SHA-256. Compile/model errors are normal structured results with ok=false, while invalid workspace/configuration requests remain tool errors. Running a Forge model executes Python and is therefore permitted only for local stdio during this stage. Remote execution requires the later sandbox/authentication gate.
 
@@ -32,7 +57,7 @@ Successful output must be a non-empty JSON object with a commands array; the too
 
 Headless/file runtime operations remain replay of generated build command JSON, evaluation/structure inspection of existing native .sc and deterministic PNG rendering. They validate SolidCraft 0.50.0 and keep generated outputs below the configured workspace build tree.
 
-Interactive local work additionally uses the running SolidCraft GUI through Forge v0.25.0's existing authenticated `scpf.live` client. MCP does not duplicate the socket/token protocol and does not proxy SolidCraft's own MCP server. The live adapter is enabled only for trusted local stdio and exposes new-design, Forge-apply, one native engine command, active-document inspection and current-camera model rendering. The native engine itself performs strict command/parameter validation; MCP adds workspace/evidence bounds and result-size limits, never an OS-shell execution surface.
+Interactive local work additionally uses the running SolidCraft GUI through Forge v0.29.0's existing authenticated `scpf.live` client. MCP does not duplicate the socket/token protocol and does not proxy SolidCraft's own MCP server. The live adapter is enabled only for trusted local stdio and exposes new-design, Forge-apply, one native engine command, active-document inspection and current-camera model rendering. The native engine itself performs strict command/parameter validation; MCP adds workspace/evidence bounds and result-size limits, never an OS-shell execution surface.
 
 solidcraft_replay accepts only generated JSON below build/ and creates build/*.sc. solidcraft_evaluate may read any workspace .sc without treating the native format as text; it writes build/*.json and returns a compact summary of available sections, bodies, parameters, timeline, sketches and component/occurrence rows when present. Full measurements are optional and size-bounded. solidcraft_snapshot reads any workspace .sc, writes build/*.png and returns the validated PNG as MCP image content.
 
@@ -62,7 +87,7 @@ The installed `forge-cad-mcp` command remains the single server entrypoint. It a
 
 The SolidCraft adapter stores one configured CLI executable instead of assuming PATH. `detect_version()` runs only `<cli> --version`; model/runtime methods still enforce the local-stdio execution gate and exact 0.50.0 version before CAD work.
 
-`doctor` is deliberately not a CAD action. It checks the workspace contract, validates installed scpf 0.25.0 plus the exact clean Forge release checkout, and probes SolidCraft version. It returns structured JSON and a process status. The MCP `environment` tool is intentionally cheaper: it reports path-free configured versions and workspace identity without spawning Git or SolidCraft subprocesses. The operator doctor gate remains authoritative for exact runtime qualification. FastMCP is pinned to the exact 2.14.7 version qualified by protocol/runtime acceptance.
+`doctor` is deliberately not a CAD action. It checks the workspace contract, validates installed scpf 0.29.0 plus the exact clean Forge release checkout, and probes SolidCraft version. It returns structured JSON and a process status. The MCP `environment` tool is intentionally cheaper: it reports path-free configured versions and workspace identity without spawning Git or SolidCraft subprocesses. The operator doctor gate remains authoritative for exact runtime qualification. FastMCP is pinned to the exact 2.14.7 version qualified by protocol/runtime acceptance.
 
 No VS Code/Claude/Codex-specific adapter exists. Their configuration points to the same stdio executable with the same arguments.
 
@@ -76,7 +101,7 @@ When this binding is active, the selected model folder becomes the workspace roo
 
 The target owner remains the only workspace and the only writable boundary. Assemblies and subassemblies can inspect reusable owners elsewhere in the same configured CAD library through `catalog_dependency_list(owner)` and `catalog_dependency_read(owner, path)`. Both calls require exact catalog-relative paths; `catalog_dependency_list` accepts only a directory containing its own `model.yml`, and neither tool offers fuzzy search across the catalog. Native `.sc` dependencies remain opaque and are not exposed as text.
 
-Forge compilation keeps its source and outputs inside the target owner. Forge 0.25's own model import context detects the enclosing `models/` tree and makes the project root available for existing namespace imports such as `from models.components.simple_mft...`; MCP does not add a parallel import mechanism. Dependency owners remain read-only through MCP. Target selection and dependency resolution are therefore separate concerns: one exact writable target, many exact read-only dependencies.
+Forge compilation keeps its source and outputs inside the target owner. Forge 0.29's own model import context detects the enclosing `models/` tree and makes the project root available for existing namespace imports such as `from models.components.simple_mft...`; MCP does not add a parallel import mechanism. Dependency owners remain read-only through MCP. Target selection and dependency resolution are therefore separate concerns: one exact writable target, many exact read-only dependencies.
 
 ## CI contract
 
