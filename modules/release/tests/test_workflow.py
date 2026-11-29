@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -18,6 +19,27 @@ class ReleaseWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("scripts/", workflow)
         self.assertNotIn("python -m pip install", workflow)
         self.assertNotIn("docker run", workflow)
+
+    def test_release_and_ci_use_the_same_qualified_forge_ref(self):
+        root = Path(__file__).resolve().parents[3]
+        ci = (root / ".github" / "workflows" / "ci.yml").read_text(
+            encoding="utf-8"
+        )
+        release = (root / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+
+        def forge_ref(workflow: str) -> str:
+            match = re.search(
+                r"repository: brainboxemb/lib\.py\.solidcraft\.forge\n"
+                r"\s+ref: (v[^\s]+)",
+                workflow,
+            )
+            self.assertIsNotNone(match)
+            return match.group(1)
+
+        self.assertEqual(forge_ref(release), forge_ref(ci))
+        self.assertEqual(forge_ref(release), "v0.29.0")
 
 
 if __name__ == "__main__":
