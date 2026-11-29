@@ -1,54 +1,134 @@
-"""Expose task-oriented skills and explicit, release-matched references."""
+"""Expose task-oriented skills through a thin release-matched adapter."""
 from importlib.resources import files
 import json
 import re
 
 from . import knowledge
 
-_SKILLS = {
-    "forge-modeling": "Build a new maintainable Python Forge model from scpf/model.py using the installed release.",
-    "solidcraft-to-forge": "Understand an existing native SolidCraft design and translate it into verified Forge Python.",
-    "solidcraft-control": "Operate and inspect the running SolidCraft GUI through the authenticated control channel.",
+
+_LOCAL_SKILLS = {
+    "solidcraft-to-forge": (
+        "Understand an existing native SolidCraft design and translate it "
+        "into verified Forge Python."
+    ),
+    "solidcraft-control": (
+        "Operate and inspect the running SolidCraft GUI through the "
+        "authenticated control channel."
+    ),
 }
 
-_REFS = {
-    "references/api.md": "docs/api.md",
-    "references/cheatsheet.yml": "site/source/cheatsheet.yml",
-    "references/solidcraft-commands.md": "docs/reference/solidcraft/0.49.0/commands.md",
-}
+_SOLIDCRAFT_COMMAND_REFERENCE = "docs/reference/solidcraft/0.49.0/commands.md"
 
 
 def skill_list() -> dict:
-    return {"skills": [
-        {"skill": name, "description": description, "entrypoint": "SKILL.md"}
-        for name, description in _SKILLS.items()
-    ]}
+    forge = knowledge.forge_index()["skill"]
+    rows = [{
+        "skill": forge["name"],
+        "description": forge["description"],
+        "entrypoint": "SKILL.md",
+    }]
+    rows.extend(
+        {
+            "skill": name,
+            "description": description,
+            "entrypoint": "SKILL.md",
+        }
+        for name, description in _LOCAL_SKILLS.items()
+    )
+    return {"skills": rows}
+
+
+def _forge_reference_index() -> dict:
+    index = knowledge.forge_index()
+    api = knowledge.api_index()
+    try:
+        root = knowledge.source_root()
+    except knowledge.KnowledgeError:
+        examples = []
+    else:
+        examples = [
+            f"references/examples/{path.parent.parent.name}.py"
+            for path in sorted((root / "models").glob("*/scpf/model.py"))
+        ]
+    return {
+        "forge_version": index["forge_version"],
+        "skill": index["skill"],
+        "topics": [
+            {
+                **row,
+                "reference": f"references/topics/{row['id']}.md",
+            }
+            for row in index["topics"]
+        ],
+        "examples": examples,
+        "api_symbols": sorted(
+            set(api["exports"]) | set(api["concepts"])
+        ),
+        "api_fingerprint": api["fingerprint"],
+        "api_lookup_pattern": "references/api/<public name>.json",
+    }
+
+
+def _forge_reference(file: str) -> str:
+    index = knowledge.forge_index()
+    if file == "SKILL.md":
+        return knowledge.forge_read(index["skill"]["path"])["content"]
+    if file == "references/index.json":
+        return json.dumps(_forge_reference_index(), indent=2)
+    if match := re.fullmatch(
+        r"references/topics/([a-z0-9-]+)\.md",
+        file,
+    ):
+        topic = next(
+            (row for row in index["topics"] if row["id"] == match[1]),
+            None,
+        )
+        if topic is None:
+            raise knowledge.KnowledgeError(
+                "Unknown Forge topic; use references/index.json"
+            )
+        return knowledge.forge_read(topic["path"])["content"]
+    if match := re.fullmatch(
+        r"references/examples/([a-zA-Z0-9][a-zA-Z0-9_-]*)\.py",
+        file,
+    ):
+        return knowledge.example_read(match[1])["source"]
+    if match := re.fullmatch(
+        r"references/api/([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_]*)?)\.json",
+        file,
+    ):
+        return json.dumps(knowledge.api_lookup(match[1]), indent=2)
+    raise knowledge.KnowledgeError(
+        "Unknown Forge skill reference; use references/index.json"
+    )
 
 
 def skill_reference(skill: str, file: str = "SKILL.md") -> dict:
-    if skill not in _SKILLS:
-        raise knowledge.KnowledgeError("Unknown skill; call skill_list")
-    if file == "SKILL.md":
-        content = files("forge_mcp").joinpath("skills", skill, "SKILL.md").read_text(encoding="utf-8")
-    elif file == "references/index.json":
-        root = knowledge.source_root()
-        content = json.dumps({
-            "documents": list(_REFS),
-            "guides": [f"references/guide/{p.name}" for p in sorted((root / "site/source/guide").glob("*.html"))],
-            "examples": [f"references/examples/{p.parent.parent.name}.py" for p in sorted((root / "models").glob("*/scpf/model.py"))],
-            "api_symbols": list(knowledge._api().__all__),
-            "api_lookup_pattern": "references/api/<Symbol or Symbol.method>.json",
-        }, indent=2)
-    elif file in _REFS:
-        root = knowledge.source_root()
-        content = knowledge._read(root, root / _REFS[file])
-    elif match := re.fullmatch(r"references/guide/([a-z0-9-]+\.html)", file):
-        root = knowledge.source_root()
-        content = knowledge._read(root, root / "site/source/guide" / match[1])
-    elif match := re.fullmatch(r"references/examples/([a-zA-Z0-9][a-zA-Z0-9_-]*)\.py", file):
-        content = knowledge.example_read(match[1])["source"]
-    elif match := re.fullmatch(r"references/api/([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)?)\.json", file):
-        content = json.dumps(knowledge.api_lookup(match[1]), indent=2)
+    if skill == "forge-modeling":
+        content = _forge_reference(file)
+    elif skill in _LOCAL_SKILLS:
+        if file == "SKILL.md":
+            content = files("forge_mcp").joinpath(
+                "skills", skill, "SKILL.md"
+            ).read_text(encoding="utf-8")
+        elif (
+            skill == "solidcraft-control"
+            and file == "references/solidcraft-commands.md"
+        ):
+            root = knowledge.source_root()
+            content = knowledge._read(
+                root,
+                root / _SOLIDCRAFT_COMMAND_REFERENCE,
+            )
+        else:
+            raise knowledge.KnowledgeError(
+                "Unknown local skill reference"
+            )
     else:
-        raise knowledge.KnowledgeError("Unknown skill reference; use references/index.json")
-    return {"skill": skill, "file": file, "forge_version": knowledge.FORGE_VERSION, "content": content}
+        raise knowledge.KnowledgeError("Unknown skill; call skill_list")
+    return {
+        "skill": skill,
+        "file": file,
+        "forge_version": knowledge.FORGE_VERSION,
+        "content": content,
+    }

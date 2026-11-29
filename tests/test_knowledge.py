@@ -1,6 +1,6 @@
 import asyncio
-import os
 import json
+import os
 import re
 
 from fastmcp import Client
@@ -11,105 +11,166 @@ from forge_mcp.server import mcp
 from scpf import run_script
 
 
-def test_skill_entrypoints_without_forge(monkeypatch):
+def test_skill_entrypoints_use_packaged_forge_without_checkout(monkeypatch):
     monkeypatch.delenv("FORGE_SOURCE_ROOT", raising=False)
+
     async def run():
         async with Client(mcp) as client:
-            result = await client.call_tool("skill_list", {})
-            assert {s["skill"] for s in result.data["skills"]} == {
+            listed = await client.call_tool("skill_list", {})
+            assert {s["skill"] for s in listed.data["skills"]} == {
                 "forge-modeling",
                 "solidcraft-to-forge",
                 "solidcraft-control",
             }
-            for name in ("forge-modeling", "solidcraft-to-forge", "solidcraft-control"):
-                result = await client.call_tool("skill_reference", {"skill": name, "file": "SKILL.md"})
-                assert result.data["content"].startswith("---")
+
             modeling = await client.call_tool(
-                "skill_reference", {"skill": "forge-modeling", "file": "SKILL.md"}
+                "skill_reference",
+                {"skill": "forge-modeling", "file": "SKILL.md"},
             )
-            content = modeling.data["content"]
-            assert "Starting a new `scpf/model.py`" in content
-            assert "class Plate:" in content
-            assert "from scpf import Anchor, Box" in content
-            assert "def build(self):" in content
-            assert "Plate()" in content
-            assert "lower-case numeric class fields" in content
-            assert "Common Forge idioms" in content
-            assert "return plate + hole" in content
-            assert "feature operation" in content
-            assert "skill_reference" in content
-            assert "solidcraft-control" in content
-            with pytest.raises(Exception, match="FORGE_SOURCE_ROOT"):
-                await client.call_tool("skill_reference", {"skill": "forge-modeling", "file": "references/index.json"})
+            assert not modeling.is_error
+            assert modeling.data["forge_version"] == "0.29.0"
+            assert modeling.data["content"].startswith("---")
+            assert "# Forge modeling" in modeling.data["content"]
+            assert "Do **not** load the entire API" in modeling.data["content"]
+
+            index_result = await client.call_tool(
+                "skill_reference",
+                {"skill": "forge-modeling", "file": "references/index.json"},
+            )
+            index = json.loads(index_result.data["content"])
+            assert index["forge_version"] == "0.29.0"
+            assert index["examples"] == []
+            assert {
+                row["id"] for row in index["topics"]
+            } >= {"geometry", "sketches", "assemblies", "sheet-metal"}
+            assert "Occurrence" in index["api_symbols"]
+            assert "Assembly" in index["api_symbols"]
+
+            topic = await client.call_tool(
+                "skill_reference",
+                {
+                    "skill": "forge-modeling",
+                    "file": "references/topics/assemblies.md",
+                },
+            )
+            assert "# Components and assemblies" in topic.data["content"]
+
+            occurrence = await client.call_tool(
+                "skill_reference",
+                {
+                    "skill": "forge-modeling",
+                    "file": "references/api/Occurrence.attach.json",
+                },
+            )
+            occurrence_api = json.loads(occurrence.data["content"])
+            assert occurrence_api["name"] == "Occurrence.attach"
+            assert "target" in occurrence_api["signature"]
+            assert "as_built" in occurrence_api["signature"]
+
+            assembly = await client.call_tool(
+                "skill_reference",
+                {
+                    "skill": "forge-modeling",
+                    "file": "references/api/Assembly.with_anchor.json",
+                },
+            )
+            assembly_api = json.loads(assembly.data["content"])
+            assert assembly_api["name"] == "Assembly.with_anchor"
+            assert "reference" in assembly_api["signature"]
+
+            for local in ("solidcraft-to-forge", "solidcraft-control"):
+                result = await client.call_tool(
+                    "skill_reference",
+                    {"skill": local, "file": "SKILL.md"},
+                )
+                assert result.data["content"].startswith("---")
+
+            with pytest.raises(Exception, match="Unknown Forge skill reference"):
+                await client.call_tool(
+                    "skill_reference",
+                    {"skill": "forge-modeling", "file": "references/api.md"},
+                )
+
     asyncio.run(run())
 
 
-def test_real_forge_skill_references():
+def test_real_forge_checkout_examples_remain_optional():
     if not os.environ.get("FORGE_SOURCE_ROOT"):
         pytest.fail("Real Forge checkout is required for CI acceptance")
+
     async def run():
         async with Client(mcp) as client:
-            async def read(file):
-                result = await client.call_tool("skill_reference", {"skill": "forge-modeling", "file": file})
-                assert not result.is_error
-                assert result.data["forge_version"] == "0.25.0"
-                return result.data["content"]
-            index = json.loads(await read("references/index.json"))
+            index_result = await client.call_tool(
+                "skill_reference",
+                {"skill": "forge-modeling", "file": "references/index.json"},
+            )
+            index = json.loads(index_result.data["content"])
             assert "references/examples/simple-box.py" in index["examples"]
-            assert "Box" in index["api_symbols"]
-            box = json.loads(await read("references/api/Box.json"))
-            assert "length" in box["signature"]
-            shape = json.loads(await read("references/api/Shape.json"))
-            assert "rectangular_pattern" in shape["members"]
-            method = json.loads(await read("references/api/Shape.rectangular_pattern.json"))
-            assert method["signature"]
-            assert "class SimpleBox" in await read("references/examples/simple-box.py")
-            assert "Placement" in await read("references/api.md")
-            assert await read("references/cheatsheet.yml")
-            assert await read("references/guide/getting-started.html")
-            with pytest.raises(Exception, match="Unknown skill reference"):
-                await read("../secret")
+
+            example = await client.call_tool(
+                "skill_reference",
+                {
+                    "skill": "forge-modeling",
+                    "file": "references/examples/simple-box.py",
+                },
+            )
+            assert example.data["forge_version"] == "0.29.0"
+            assert "class SimpleBox" in example.data["content"]
+
     asyncio.run(run())
 
 
-def test_real_skill_references_do_not_run_git(monkeypatch):
-    if not os.environ.get("FORGE_SOURCE_ROOT"):
-        pytest.fail("Real Forge checkout is required for CI acceptance")
+def test_packaged_forge_knowledge_does_not_run_git(monkeypatch):
     monkeypatch.setattr(
         knowledge,
         "_git",
-        lambda *args, **kwargs: pytest.fail("skill references must not run Git validation"),
+        lambda *args, **kwargs: pytest.fail(
+            "packaged Forge knowledge must not run Git validation"
+        ),
     )
 
     async def run():
         async with Client(mcp) as client:
-            first, second = await asyncio.gather(
-                client.call_tool(
-                    "skill_reference",
-                    {"skill": "forge-modeling", "file": "references/index.json"},
-                ),
-                client.call_tool(
-                    "skill_reference",
-                    {"skill": "solidcraft-control", "file": "references/api.md"},
-                ),
+            requests = (
+                ("SKILL.md", "# Forge modeling"),
+                ("references/index.json", '"forge_version": "0.29.0"'),
+                ("references/topics/features.md", "# Features and native history"),
+                ("references/api/Shape.fillet.json", '"name": "Shape.fillet"'),
             )
-            assert not first.is_error
-            assert not second.is_error
-            assert "documents" in first.data["content"]
-            assert "Placement" in second.data["content"]
+            for file, expected in requests:
+                result = await client.call_tool(
+                    "skill_reference",
+                    {"skill": "forge-modeling", "file": file},
+                )
+                assert not result.is_error
+                assert expected in result.data["content"]
 
     asyncio.run(run())
 
 
-def test_forge_modeling_worked_examples_compile(tmp_path):
+def test_forge_modeling_packaged_example_compiles(tmp_path):
     content = skills.skill_reference("forge-modeling", "SKILL.md")["content"]
-    examples = re.findall(r"```python\n(.*?)```", content, flags=re.DOTALL)
-    assert len(examples) >= 2
+    examples = re.findall(r"```python\n(.*?)\n```", content, flags=re.DOTALL)
+    assert len(examples) == 1
 
-    for index, source in enumerate(examples[:2], start=1):
-        path = tmp_path / f"skill-example-{index}.py"
-        path.write_text(source, encoding="utf-8")
-        document = run_script(path)
-        commands = document["commands"]
-        assert commands
-        assert any(row["command"] == "parameters.add" for row in commands)
+    path = tmp_path / "skill-example.py"
+    path.write_text(examples[0] + "\n", encoding="utf-8")
+    document = run_script(path)
+    commands = document["commands"]
+    assert commands
+    assert any(row["command"] == "parameters.add" for row in commands)
+
+
+def test_forge_api_adapter_is_thin_and_concept_aware():
+    assert knowledge.FORGE_VERSION == "0.29.0"
+    assert knowledge.FORGE_REF == "v0.29.0"
+    index = knowledge.api_index()
+    assert "Occurrence" in index["concepts"]
+    assert "Assembly" in index["concepts"]
+
+    occurrence = knowledge.api_lookup("Occurrence.attach")
+    assert occurrence["topic"] == "assemblies"
+    assert "target" in occurrence["signature"]
+
+    with pytest.raises(knowledge.KnowledgeError):
+        knowledge.api_lookup("ModelInstance.attach")

@@ -55,7 +55,7 @@ def test_doctor_accepts_explicit_catalog_and_model_root(tmp_path):
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout)
     assert report["ready"] is True
-    assert report["forge"]["version"] == "0.25.0"
+    assert report["forge"]["version"] == "0.29.0"
     assert report["solidcraft"]["version"] == "0.50.0"
     assert report["workspace"]["root"] == str(model.resolve())
     assert report["workspace"]["cad_library_root"] == str(library.resolve())
@@ -169,7 +169,7 @@ def test_environment_status_does_not_run_runtime_or_git_probes(monkeypatch, tmp_
         "version",
         lambda name: {
             "fastmcp": "2.14.7",
-            "scpf": "0.25.0",
+            "scpf": "0.29.0",
         }[name],
     )
     runtime.set_cli_executable("solidcraft-cli")
@@ -177,6 +177,6 @@ def test_environment_status_does_not_run_runtime_or_git_probes(monkeypatch, tmp_
     report = diagnostics.environment_status()
 
     assert report["configured"] is True
-    assert report["forge"]["installed_version"] == "0.25.0"
+    assert report["forge"]["installed_version"] == "0.29.0"
     assert report["solidcraft"]["configured"] is True
     assert report["workspace"]["catalog_bound"] is False

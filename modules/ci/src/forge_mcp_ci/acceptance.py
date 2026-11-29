@@ -49,8 +49,12 @@ def _compile_fixture(workspace: Path, output_path: str) -> dict:
 
 
 def run() -> None:
-    if not os.environ.get("FORGE_SOURCE_ROOT"):
+    forge_root_value = os.environ.get("FORGE_SOURCE_ROOT")
+    if not forge_root_value:
         raise RuntimeError("FORGE_SOURCE_ROOT must point to the qualified Forge checkout")
+    forge_cadlib = Path(forge_root_value).resolve() / "cadlib"
+    if not forge_cadlib.is_dir():
+        raise RuntimeError(f"qualified Forge checkout has no cadlib: {forge_cadlib}")
     if not MODEL_FIXTURE.is_file():
         raise RuntimeError(f"missing acceptance model fixture: {MODEL_FIXTURE}")
 
@@ -76,6 +80,19 @@ def run() -> None:
             "pip",
             "wheel",
             ".",
+            "--no-deps",
+            "-w",
+            str(wheel_dir),
+        ]
+    )
+
+    _run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "wheel",
+            str(forge_cadlib),
             "--no-deps",
             "-w",
             str(wheel_dir),

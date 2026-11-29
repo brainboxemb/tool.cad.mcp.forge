@@ -74,10 +74,12 @@ MCP v0.0.9 is published and consumed by the template/concrete workspace.
 On 2026-11-28 the operator confirmed standalone Windows compile/live apply,
 inspection, parameter mutation, view/render and evidence. #109 is closed.
 Independent authoring remains unproven because the skill contained the test
-geometry. #113 / PR #114 is held pending Forge-owned agent knowledge design
-(brainboxemb/lib.py.solidcraft.forge#639). No MCP-side HTML conversion
-workaround. Resume independent authoring using the released knowledge
-contract, then catalog acceptance.
+geometry. Forge v0.29.0 now ships the approved Forge-owned agent-knowledge contract.
+#113 / PR #114 is active again: consume `scpf.agent` through the existing MCP
+skill tools, remove the MCP-owned Forge skill/API duplicate, and qualify the
+released v0.29.0 stack. After the MCP release, repeat independent Windows
+authoring using a task that is not worked out in the packaged skill, then
+continue catalog acceptance.
 
 ### WS3 — local development
 
@@ -98,11 +100,11 @@ edits.
 
 | Issue | Lane/owner | Status | Next action |
 | --- | --- | --- | --- |
-| #113 | MCP/Forge | held | Await Forge #639 and validate independent authoring |
+| #113 | MCP | active | Consume Forge v0.29.0 agent knowledge, release MCP, then validate independent authoring |
 | #115 | MCP | Windows acceptance | Developer manual and local scripts integrated; verify locally |
 | #95 | MCP/Forge docs | after acceptance | Align SolidCraft command knowledge with the qualified 0.50.0 runtime without silently relabeling 0.49 docs |
 | #53 | MCP | later | Define a versioned Forge compatibility catalog and repeatable Forge upgrade procedure |
-| #39 | MCP | probably obsolete | Re-evaluate the old Forge-0.19 operational-skills PR against the current v0.25 skill surface before any reuse |
+| #39 | MCP | probably obsolete | Re-evaluate the old Forge-0.19 operational-skills PR against the current Forge-owned v0.29 skill surface before any reuse |
 | #42 | external workspace owner | move out | Track workspace-template work in its owning repository rather than this MCP repository |
 
 ## Recently completed
@@ -131,4 +133,4 @@ edits.
 
 ## Next checkpoint
 
-Verify the local development workflow on Windows. Resume #113 after the approved Forge knowledge set is released. Keep #95 separate. Continue catalog acceptance after the independent authoring gate.
+Complete #113 against released Forge v0.29.0 and publish the next MCP release. Then repeat independent Windows authoring and continue catalog acceptance. Keep #95 separate.
