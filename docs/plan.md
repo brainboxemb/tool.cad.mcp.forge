@@ -72,14 +72,22 @@ only to create the exact `main` CI record required by release.
 
 MCP v0.0.9 is published and consumed by the template/concrete workspace.
 On 2026-11-28 the operator confirmed standalone Windows compile/live apply,
-inspection, parameter mutation, view/render and evidence. Issue #109 is closed.
-This establishes execution, not independent authoring: the previous skill
-contained essentially the acceptance geometry.
+inspection, parameter mutation, view/render and evidence. #109 is closed.
+Independent authoring remains unproven because the skill contained the test
+geometry. Forge v0.29.0 now ships the approved Forge-owned agent-knowledge contract.
+#113 / PR #114 is active again: consume `scpf.agent` through the existing MCP
+skill tools, remove the MCP-owned Forge skill/API duplicate, and qualify the
+released v0.29.0 stack. After the MCP release, repeat independent Windows
+authoring using a task that is not worked out in the packaged skill, then
+continue catalog acceptance.
 
-Issue #113 is the current authoring gate. Introduce progressive knowledge
-loading, optional sheet-metal/plastic skills and a focused SolidCraft control
-skill. Verify an independent authoring task and record the actual references
-used before proceeding to catalog acceptance.
+### WS3 — local development
+
+#115 / PR #116 integrated the developer manual and local PowerShell helpers
+on main; package and policy CI passed (37 package tests passed, 3 skipped).
+The next gate is a real Windows developer checkout exercising bootstrap,
+test, branch, explicit-file commit, PR and governed merge/release request
+paths as appropriate. Do not publish a release merely to test documentation.
 
 ### WS2 — Forge compatibility evolution
 
@@ -92,15 +100,14 @@ edits.
 
 | Issue | Lane/owner | Status | Next action |
 | --- | --- | --- | --- |
-| #113 | MCP | active WS1 gate | Progressive Forge skill routing and independent authoring acceptance |
+| #113 | MCP | active | Consume Forge v0.29.0 agent knowledge, release MCP, then validate independent authoring |
+| #115 | MCP | Windows acceptance | Developer manual and local scripts integrated; verify locally |
 | #95 | MCP/Forge docs | after acceptance | Align SolidCraft command knowledge with the qualified 0.50.0 runtime without silently relabeling 0.49 docs |
 | #53 | MCP | later | Define a versioned Forge compatibility catalog and repeatable Forge upgrade procedure |
-| #39 | MCP | probably obsolete | Re-evaluate the old Forge-0.19 operational-skills PR against the current v0.25 skill surface before any reuse |
+| #39 | MCP | probably obsolete | Re-evaluate the old Forge-0.19 operational-skills PR against the current Forge-owned v0.29 skill surface before any reuse |
 | #42 | external workspace owner | move out | Track workspace-template work in its owning repository rather than this MCP repository |
 
 ## Recently completed
-
-- #109 fixed compiler child stdin isolation in MCP v0.0.9; real Windows live workflow confirmed by the operator.
 
 - #106 reconciled the stable plan with the published and workspace-adopted MCP `v0.0.8` baseline.
 - #103 published and verified MCP `v0.0.8` from exact stable main commit `da720b8001b3e563cd8c1b56de459425979a0404`.
@@ -126,6 +133,4 @@ edits.
 
 ## Next checkpoint
 
-Complete #113 and repeat independent authoring against the next workspace-pinned MCP release. Then create and verify one maintained catalog model. Keep #95 separate: the 0.49 command reference must not be relabeled as 0.50.
-
-Continue product work from the current issue order after the workspace checkpoint.
+Complete #113 against released Forge v0.29.0 and publish the next MCP release. Then repeat independent Windows authoring and continue catalog acceptance. Keep #95 separate.
