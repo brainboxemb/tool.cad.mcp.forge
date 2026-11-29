@@ -7,6 +7,36 @@ compatibility are qualified separately and documented for each release.
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-11-29
+
+### Changed
+
+- Consume the Forge-owned `forge-modeling` skill and focused authoring topics
+  from the installed SCPF release instead of maintaining an MCP-owned copy.
+- Route exact Forge API references through `scpf.agent`, including reviewed
+  conceptual public owners such as `Occurrence` and `Assembly`.
+- Make Forge knowledge loading progressive: skill entrypoint first, then one
+  focused topic or exact API symbol/member as needed; broad API/cheatsheet/HTML
+  preload is no longer part of the modeling workflow.
+- Keep qualified repository examples optional through the exact Forge checkout
+  while core skill/topic/API knowledge works from the installed package alone.
+- Install the exact qualified Forge wheel alongside the MCP wheel in released
+  SolidCraft-stack acceptance so runtime tests exercise the real supported
+  product stack.
+
+### Removed
+
+- Remove the MCP-owned `forge-modeling/SKILL.md` duplicate and the abandoned
+  MCP-side Forge plastics/sheet-metal skill split/reference-review workaround.
+
+### Compatibility
+
+- Forge/SCPF 0.29.0 with Forge-owned agent knowledge/API contract.
+- SolidCraft 0.50.0 through `ghcr.io/brainboxemb/cad-solidcraft:v0.3.8`
+  and the authenticated local GUI control channel.
+- FastMCP 2.14.7.
+- Python 3.11+.
+
 ## [0.0.9] - 2026-11-27
 
 ### Fixed
